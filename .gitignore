@@ -1,0 +1,39 @@
+# Dependencias
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-lock.yaml
+# Variables de entorno - NUNCA subir a git
+.env
+.env.local
+.env.production
+
+# Certificados - CRÍTICO: Nunca subir certificados
+certs/*.crt
+certs/*.key
+certs/*.pem
+certs/
+
+# Logs
+logs/
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Archivos temporales
+tmp/
+temp/
+*.tmp
+
+# Archivos de prueba
+test-results/
+coverage/
+
+# Build
+dist/
+build/
