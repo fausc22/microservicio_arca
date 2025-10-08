@@ -75,6 +75,7 @@ class BillingController {
    * Crear Factura A para responsable inscripto
    */
   async crearFacturaResponsableInscripto(req, res) {
+    console.log('📦 Body recibido:', JSON.stringify(req.body, null, 2));
     try {
       const { cuit, items, opciones } = req.body;
       

@@ -2,6 +2,8 @@ import express from 'express';
 import dotenv from 'dotenv';
 import afipConfig from './config/afip.config.js';
 import billingController from './controllers/billing.controller.js';
+import QRCode from 'qrcode';
+import Afip from '@afipsdk/afip.js';
 
 // Cargar variables de entorno
 dotenv.config();
@@ -153,6 +155,94 @@ app.get('/api/tipos-documento', (req, res) =>
 app.get('/api/puntos-venta', (req, res) => 
   billingController.obtenerPuntosVenta(req, res)
 );
+
+
+
+
+/**
+ * GENERAR QR PARA FACTURA ELECTRÓNICA
+ * POST /api/generar-qr
+ */
+app.post('/api/generar-qr', async (req, res) => {
+  try {
+    const { 
+      cae, 
+      tipoComprobante, 
+      puntoVenta, 
+      numeroComprobante, 
+      fechaEmision, 
+      total, 
+      cuitEmisor, 
+      cuitReceptor, 
+      tipoDocReceptor 
+    } = req.body;
+
+    console.log('📱 Generando QR para CAE:', cae);
+
+    // Validar datos obligatorios
+    if (!cae || !tipoComprobante || !puntoVenta || !numeroComprobante) {
+      return res.status(400).json({
+        success: false,
+        error: 'Faltan datos obligatorios para generar QR'
+      });
+    }
+
+    // Formatear fecha a YYYYMMDD
+    const fecha = new Date(fechaEmision);
+    const fechaFormateada = fecha.toISOString().split('T')[0].replace(/-/g, '');
+
+    // Estructura de datos para el QR según especificación de AFIP
+    const qrData = {
+      ver: 1,
+      fecha: fechaFormateada,
+      cuit: parseInt(cuitEmisor),
+      ptoVta: parseInt(puntoVenta),
+      tipoCmp: parseInt(tipoComprobante),
+      nroCmp: parseInt(numeroComprobante),
+      importe: parseFloat(total),
+      moneda: 'PES',
+      ctz: 1,
+      tipoDocRec: parseInt(tipoDocReceptor),
+      nroDocRec: parseInt(cuitReceptor) || 0,
+      tipoCodAut: 'E',
+      codAut: parseInt(cae)
+    };
+
+    console.log('📊 Datos del QR:', qrData);
+
+    // Convertir a JSON y luego a base64
+    const jsonString = JSON.stringify(qrData);
+    const base64Data = Buffer.from(jsonString).toString('base64');
+    
+    // URL del QR de AFIP
+    const qrUrl = `https://www.afip.gob.ar/fe/qr/?p=${base64Data}`;
+    
+    // Generar imagen QR en base64 usando la librería qrcode
+    const qrBase64 = await QRCode.toDataURL(qrUrl, {
+      errorCorrectionLevel: 'M',
+      type: 'image/png',
+      width: 300,
+      margin: 1
+    });
+
+    console.log('✅ QR generado exitosamente');
+
+    res.json({ 
+      success: true, 
+      qrBase64,
+      qrUrl,
+      qrData
+    });
+
+  } catch (error) {
+    console.error('❌ Error generando QR:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Error generando código QR',
+      details: error.message 
+    });
+  }
+});
 
 // ============================================
 // MANEJO DE ERRORES
